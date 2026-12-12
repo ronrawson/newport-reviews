@@ -1,0 +1,54 @@
+{
+  "properties": {
+    "harbor": {
+      "name": "Harbor Lookout",
+      "hostaway_listing_id": 440432,
+      "airbnb_id": "892021745423576017",
+      "google_place_id": "ChIJ2zGqwTYf3YARPZvmitsPypA",
+      "google_location": "",
+      "revyoos_holding_id": "65e0fe413759c907a3ed3fee",
+      "url": "https://www.newportretreat.com/harbor-lookout"
+    },
+    "surf": {
+      "name": "Surf Casita",
+      "hostaway_listing_id": 440431,
+      "airbnb_id": "801564945822440814",
+      "google_place_id": "ChIJVSr9KScf3YARCDgSLlqssYE",
+      "google_location": "",
+      "revyoos_holding_id": "65e0fd409021cc0788ca02c9",
+      "url": "https://www.newportretreat.com/surf-casita"
+    }
+  },
+  "platforms_enabled": {
+    "airbnb": true,
+    "google": true,
+    "booking": true,
+    "vrbo": true,
+    "direct": true
+  },
+  "sources_enabled": {
+    "hostaway": true,
+    "google": true,
+    "csv": true,
+    "revyoos_snapshot": true
+  },
+  "alerts": {
+    "low_rating_threshold": 5,
+    "github_issue": true,
+    "email_to": "ron@newportretreat.com"
+  },
+  "display": {
+    "show_platform": false,
+    "source_note": "Reviews from guests who stayed with us, collected from the booking sites they used."
+  },
+  "business": {
+    "name": "Newport Retreat",
+    "url": "https://www.newportretreat.com",
+    "telephone": "+1-949-414-8191",
+    "street": "220 20th St",
+    "city": "Newport Beach",
+    "region": "CA",
+    "postal": "92663",
+    "country": "US"
+  }
+}
