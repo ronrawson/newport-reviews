@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import html
 import json
 import re
 import sqlite3
@@ -75,8 +76,24 @@ _BOOKING_CODE = re.compile(r"\b(?:HM[A-Z0-9]{8}|HA-[A-Za-z0-9]{6,}|\d{10})\b")
 _PLACEHOLDERS = {"there are no comments available for this review", "no comments", "n/a", "-", "."}
 
 
+_TAG_BR = re.compile(r"<br\s*/?>", re.I)
+_TAG_ANY = re.compile(r"</?[a-zA-Z][^>]*>")
+
+
+def clean_markup(text: str | None) -> str:
+    """Turn the HTML some sources send (<br/>, &#39;, &amp;) into plain text."""
+    if not text:
+        return ""
+    t = _TAG_BR.sub("\n", text)
+    t = _TAG_ANY.sub("", t)
+    t = html.unescape(html.unescape(t))
+    t = re.sub(r"[ \t]+\n", "\n", t)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
 def scrub(text: str | None) -> str:
     """Remove emails, phone numbers and booking/confirmation codes from free text."""
+    text = clean_markup(text)
     if not text or norm_text(text) in _PLACEHOLDERS or text.strip() in _PLACEHOLDERS:
         return ""
     t = _EMAIL.sub("[email removed]", text)
@@ -157,32 +174,89 @@ def record(*, platform, source_review_id, origin, property, name, rating, text,
 
 # ------------------------------------------------------------------ dedupe ---
 
+_LABELS = re.compile(r"(?im)^\s*(positive|negative)\s*:\s*")
+
+
+def _cmp_text(t: str | None) -> str:
+    """Text for comparison only: markup and Booking.com 'Positive:'/'Negative:' labels removed."""
+    return norm_text(_LABELS.sub("", clean_markup(t)))
+
+
 def _similar(a: str, b: str) -> bool:
-    a, b = norm_text(a), norm_text(b)
+    a, b = _cmp_text(a), _cmp_text(b)
     if not a or not b:
         return False
     if a[:80] == b[:80]:
         return True
+    # Booking.com via Hostaway = "title + Positive + Negative"; other sources often keep only part of it.
+    short, long_ = sorted((a, b), key=len)
+    if len(short) >= 20 and short in long_:
+        return True
     return difflib.SequenceMatcher(None, a[:600], b[:600]).ratio() >= 0.85
 
 
-def find_fuzzy(con, rec: dict, days: int = 10):
-    """Same property + platform, review date within `days`, near-identical text."""
-    if not rec["review_date"] or not rec["text"]:
+def _first(n) -> str:
+    return norm_text(n).split(" ")[0] if n else ""
+
+
+def find_fuzzy(con, rec: dict, days: int = 21, other_origin_only: bool = False):
+    """Same property + platform and a compatible reviewer name, then either
+    near-identical text within the date window, or (when either side has no text) the
+    same named reviewer and rating within 3 days."""
+    if not rec["review_date"]:
         return None
     rows = con.execute(
         """SELECT * FROM reviews WHERE property=? AND source_platform=?
-           AND abs(julianday(review_date)-julianday(?)) <= ? AND id != ?""",
-        (rec["property"], rec["source_platform"], rec["review_date"], days, rec["id"]),
+           AND abs(julianday(review_date)-julianday(?)) <= ? AND id != ?
+           ORDER BY abs(julianday(review_date)-julianday(?))""",
+        (rec["property"], rec["source_platform"], rec["review_date"], days, rec["id"], rec["review_date"]),
     ).fetchall()
-    first = lambda n: norm_text(n).split(" ")[0] if n else ""  # noqa: E731
+    b = _first(rec["reviewer_display_name"])
     for r in rows:
-        a, b = first(r["reviewer_display_name"]), first(rec["reviewer_display_name"])
+        if other_origin_only and r["origin"] == rec["origin"]:
+            continue
+        a = _first(r["reviewer_display_name"])
         if a and b and a != "guest" and b != "guest" and a != b:
             continue
-        if _similar(r["text"], rec["text"]):
+        if rec["text"] and r["text"]:
+            if _similar(r["text"], rec["text"]):
+                return r
+        elif (a and a == b and a != "guest" and r["rating_out_of_5"] == rec["rating_out_of_5"]
+              and abs((datetime.fromisoformat(r["review_date"]) - datetime.fromisoformat(rec["review_date"])).days) <= 3):
             return r
     return None
+
+
+def collapse_duplicates(con) -> int:
+    """Merge rows that are the same review arriving from two different sources
+    (e.g. Hostaway and the Revyoos snapshot). The higher-priority source's row is kept;
+    the other row's id becomes an alias so it is matched, not re-added, on later syncs.
+    Rows named in overrides.json are left alone so a hide/feature is never lost."""
+    ov = load_overrides()
+    pinned = set(ov["hidden"]) | set(ov["featured"]) | set(ov["edits"])
+    rows = con.execute("SELECT * FROM reviews").fetchall()
+    rows.sort(key=lambda r: -SOURCE_PRIORITY.get(r["origin"], 0))
+    gone, merged = set(), 0
+    for keep in rows:
+        if keep["id"] in gone or keep["id"] in pinned:
+            continue
+        keep_rec = dict(keep)
+        while True:
+            dup = find_fuzzy(con, keep_rec, other_origin_only=True)
+            if dup is None or dup["id"] in pinned or \
+                    SOURCE_PRIORITY.get(dup["origin"], 0) > SOURCE_PRIORITY.get(keep["origin"], 0):
+                break
+            cur = con.execute("SELECT * FROM reviews WHERE id=?", (keep["id"],)).fetchone()
+            _merge(con, cur, dict(dup), now_iso())
+            cur = con.execute("SELECT * FROM reviews WHERE id=?", (keep["id"],)).fetchone()
+            aliases = set(json.loads(cur["aliases"] or "[]")) | set(json.loads(dup["aliases"] or "[]"))
+            aliases.add(f'{dup["origin"]}:{dup["source_review_id"]}')
+            con.execute("UPDATE reviews SET aliases=? WHERE id=?", (json.dumps(sorted(aliases)), keep["id"]))
+            con.execute("DELETE FROM reviews WHERE id=?", (dup["id"],))
+            gone.add(dup["id"])
+            merged += 1
+    con.commit()
+    return merged
 
 
 def upsert(con, rec: dict) -> str:
@@ -228,11 +302,13 @@ def _merge(con, existing, rec: dict, ts: str) -> str:
         new, old = rec.get(k), existing[k]
         if win and new not in (None, "") and new != old:
             # a longer name ("Lauren M.") beats a bare first name, never the reverse
-            if k == "reviewer_display_name" and old and len(new) < len(old):
+            if k == "reviewer_display_name" and old and (len(new) < len(old) or new == "Guest"):
                 continue
             updates[k] = new
         elif not old and new not in (None, ""):
             updates[k] = new  # fill gaps from any source
+        elif k == "reviewer_display_name" and old == "Guest" and new not in (None, "", "Guest"):
+            updates[k] = new  # a real name from any source beats "Guest"
     if win and not same_row and rec["origin"] != existing["origin"]:
         # promote the authoritative source's identity, keep old one as an alias
         aliases.add(f'{existing["origin"]}:{existing["source_review_id"]}')
