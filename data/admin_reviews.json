@@ -1,5 +1,5 @@
 {
-"generated": "2026-12-12T17:40:50+00:00",
+"generated": "2026-12-12T17:52:25+00:00",
 "platforms_enabled": {
 "airbnb": true,
 "google": true,
@@ -1446,7 +1446,7 @@
 "review_date": "2026-06-15",
 "language": "",
 "featured": 0,
-"hidden": 0,
+"hidden": 1,
 "origin": "hostaway",
 "source_review_id": "ha41463814",
 "aliases": "[]",
@@ -4296,7 +4296,7 @@
 "review_date": "2025-06-15",
 "language": "en",
 "featured": 0,
-"hidden": 0,
+"hidden": 1,
 "origin": "revyoos",
 "source_review_id": "rv1a1b5cf0",
 "aliases": "[]",
@@ -10224,7 +10224,7 @@
 "review_date": "2019-12-04",
 "language": "en",
 "featured": 0,
-"hidden": 0,
+"hidden": 1,
 "origin": "revyoos",
 "source_review_id": "rv4d6ac66a",
 "aliases": "[]",
