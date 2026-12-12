@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Reviews admin · Newport Retreat</title>
+<style>
+  :root{--ink:#0E2A3F;--muted:#5C6B78;--line:#E4E8EC;--accent:#0F639D;--soft:#F6F8FA}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--soft)}
+  header{background:var(--ink);color:#fff;padding:14px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  header h1{font:500 19px Georgia,serif;margin:0}
+  main{max-width:1280px;margin:0 auto;padding:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  textarea{width:100%;min-height:110px}
+  button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+  button.primary{background:var(--ink);color:#fff}
+  button.sm{padding:3px 9px;font-size:12px;font-weight:500;border-color:var(--line)}
+  button.on{background:#FFF4D6;border-color:#D9B84A}
+  button.hid{background:#FBE3E3;border-color:#E39B9B}
+  button:disabled{opacity:.5;cursor:default}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);position:sticky;top:0;background:#fff}
+  tr.h td{opacity:.45}
+  td.t{max-width:520px}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+  .status{font-size:13px}
+  .warn{background:#FFF8E6;border:1px solid #F0D58A;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+  dialog{border:0;border-radius:14px;padding:22px;width:min(640px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  dialog input,dialog select{width:100%}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .dirty{color:#A15C00;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Newport Retreat · Reviews admin</h1>
+  <div class="row">
+    <span id="dirty" class="dirty"></span>
+    <button id="save" class="primary" disabled>Save &amp; publish</button>
+    <button id="sync">Sync now</button>
+  </div>
+</header>
+<main>
+  <section class="card" id="setup">
+    <div class="row">
+      <label>Repository <input id="repo" placeholder="your-github-user/newport-reviews" size="32"></label>
+      <label>GitHub token <input id="tok" type="password" placeholder="fine-grained token" size="34"></label>
+      <button id="connect" class="primary">Connect</button>
+      <span id="runinfo" class="status muted"></span>
+    </div>
+    <p class="muted" style="margin:8px 0 0">Your token is kept only in this browser. Changes are saved as commits to the repo; the site updates about a minute later.</p>
+  </section>
+
+  <section class="card" id="platforms" hidden>
+    <strong>Platforms shown on the website</strong>
+    <div class="row" id="ptoggles" style="margin-top:8px"></div>
+    <div class="warn"><b>Heads-up on Airbnb:</b> Airbnb's Terms of Service restrict copying its content, guest reviews included, off-platform. Many hosts (and Revyoos) show them anyway, but turning Airbnb off here is the conservative choice. Google, Booking.com and Vrbo reviews are lower risk; Google's own policy treats self-hosted reviews as "self-serving", so they won't earn star rich results.</div>
+  </section>
+
+  <section class="card" id="list" hidden>
+    <div class="row" style="margin-bottom:10px">
+      <input id="q" placeholder="Search text or name" size="26">
+      <select id="fprop"><option value="">Both properties</option><option value="harbor">Harbor Lookout</option><option value="surf">Surf Casita</option></select>
+      <select id="fplat"><option value="">All platforms</option><option>airbnb</option><option>google</option><option>booking</option><option>vrbo</option><option>direct</option></select>
+      <select id="fstate"><option value="">All</option><option value="hidden">Hidden</option><option value="featured">Featured</option><option value="low">Under 5 stars</option><option value="edited">Edited</option></select>
+      <button id="add">+ Add review</button>
+      <span id="count" class="muted"></span>
+    </div>
+    <div style="max-height:70vh;overflow:auto">
+      <table><thead><tr><th>Date</th><th>Property</th><th>Platform</th><th>Guest</th><th>★</th><th>Review</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h3 id="dlgtitle" style="margin:0 0 6px">Edit review</h3>
+    <div class="grid2">
+      <div><label>Property</label><select name="property"><option value="harbor">Harbor Lookout</option><option value="surf">Surf Casita</option></select></div>
+      <div><label>Platform</label><select name="platform"><option>airbnb</option><option>google</option><option>booking</option><option>vrbo</option><option>direct</option></select></div>
+      <div><label>Guest (first name + last initial)</label><input name="name"></div>
+      <div><label>Rating (1–5)</label><input name="rating" type="number" min="1" max="5" step="0.5"></div>
+      <div><label>Review date</label><input name="date" type="date"></div>
+      <div><label>Stay month</label><input name="stay_month" type="month"></div>
+    </div>
+    <label>Title (optional)</label><input name="title">
+    <label>Review text</label><textarea name="text"></textarea>
+    <label>Your reply (optional)</label><textarea name="host_reply" style="min-height:70px"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="ok" class="primary">Apply</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { repo: localStorage.getItem("nr_repo") || "", tok: localStorage.getItem("nr_tok") || "" };
+  var files = {}, reviews = [], ov = { hidden: [], featured: [], edits: {} }, manual = [], cfg = null, dirty = {};
+  $("repo").value = S.repo; $("tok").value = S.tok;
+
+  function api(path, opt) {
+    opt = opt || {};
+    opt.headers = Object.assign({ Authorization: "Bearer " + S.tok, Accept: "application/vnd.github+json" }, opt.headers || {});
+    return fetch("https://api.github.com/repos/" + S.repo + path, opt).then(function (r) {
+      if (r.status === 404 && opt.allow404) return null;
+      if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + " " + t.slice(0, 200)); });
+      return r.status === 204 ? {} : r.json();
+    });
+  }
+  function b64d(s) { return decodeURIComponent(escape(atob(s.replace(/\n/g, "")))); }
+  function b64e(s) { return btoa(unescape(encodeURIComponent(s))); }
+  function getFile(path, raw) {
+    if (raw) return api("/contents/" + path, { headers: { Accept: "application/vnd.github.raw+json" } });
+    return api("/contents/" + path, { allow404: true }).then(function (j) {
+      if (!j) return null;
+      files[path] = j.sha;
+      return JSON.parse(b64d(j.content));
+    });
+  }
+  function putFile(path, obj, msg) {
+    var body = { message: msg, content: b64e(JSON.stringify(obj, null, 2) + "\n") };
+    if (files[path]) body.sha = files[path];
+    return api("/contents/" + path, { method: "PUT", body: JSON.stringify(body) }).then(function (j) { files[path] = j.content.sha; });
+  }
+  function markDirty(k) { dirty[k] = true; $("save").disabled = false; $("dirty").textContent = "Unsaved changes"; }
+
+  $("connect").onclick = function () {
+    S.repo = $("repo").value.trim(); S.tok = $("tok").value.trim();
+    localStorage.setItem("nr_repo", S.repo); localStorage.setItem("nr_tok", S.tok);
+    load();
+  };
+
+  function load() {
+    $("runinfo").textContent = "Loading…";
+    Promise.all([
+      getFile("data/admin_reviews.json", true), getFile("data/overrides.json"),
+      getFile("data/manual_reviews.json"), getFile("config.json"), runs()
+    ]).then(function (r) {
+      reviews = r[0].reviews; ov = Object.assign({ hidden: [], featured: [], edits: {} }, r[1] || {});
+      manual = r[2] || []; cfg = r[3]; dirty = {};
+      $("save").disabled = true; $("dirty").textContent = "";
+      $("platforms").hidden = false; $("list").hidden = false;
+      toggles(); draw();
+    }).catch(function (e) { $("runinfo").textContent = "Error: " + e.message; });
+  }
+
+  function runs() {
+    return api("/actions/runs?per_page=1").then(function (j) {
+      var r = j.workflow_runs && j.workflow_runs[0];
+      $("runinfo").innerHTML = r ? 'Last sync: <b>' + (r.conclusion || r.status) + "</b> · " +
+        new Date(r.updated_at).toLocaleString() + ' · <a href="' + r.html_url + '" target="_blank" rel="noopener">log</a>' : "No runs yet";
+    }).catch(function () {});
+  }
+
+  function toggles() {
+    var p = cfg.platforms_enabled;
+    $("ptoggles").innerHTML = Object.keys(p).map(function (k) {
+      return '<label class="pill" style="padding:6px 10px"><input type="checkbox" data-k="' + k + '"' + (p[k] ? " checked" : "") + "> " + k + "</label>";
+    }).join("");
+    $("ptoggles").querySelectorAll("input").forEach(function (i) {
+      i.onchange = function () { cfg.platforms_enabled[i.dataset.k] = i.checked; markDirty("config"); };
+    });
+  }
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function view(r) { return Object.assign({}, r, ov.edits[r.id] ? mapEdit(ov.edits[r.id]) : {}); }
+  function mapEdit(e) { var o = {}; for (var k in e) o[k] = e[k]; return o; }
+
+  function draw() {
+    var q = $("q").value.toLowerCase(), fp = $("fprop").value, fl = $("fplat").value, fs = $("fstate").value;
+    var hid = new Set(ov.hidden), fea = new Set(ov.featured);
+    var list = reviews.map(view).filter(function (r) {
+      if (fp && r.property !== fp) return false;
+      if (fl && r.source_platform !== fl) return false;
+      if (fs === "hidden" && !hid.has(r.id)) return false;
+      if (fs === "featured" && !fea.has(r.id)) return false;
+      if (fs === "low" && !(r.rating_out_of_5 < 5)) return false;
+      if (fs === "edited" && !ov.edits[r.id]) return false;
+      if (q && ((r.text || "") + " " + r.reviewer_display_name).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    $("count").textContent = list.length + " of " + reviews.length;
+    $("rows").innerHTML = list.slice(0, 400).map(function (r) {
+      return '<tr class="' + (hid.has(r.id) ? "h" : "") + '"><td>' + esc(r.review_date) + "</td><td>" + esc(r.property) +
+        "</td><td>" + esc(r.source_platform) + (r.origin === "manual" ? ' <span class="pill">manual</span>' : "") +
+        (ov.edits[r.id] ? ' <span class="pill">edited</span>' : "") + "</td><td>" + esc(r.reviewer_display_name) +
+        "</td><td>" + esc(r.rating_out_of_5) + '</td><td class="t">' + esc((r.text || "(rating only)").slice(0, 220)) +
+        '</td><td style="white-space:nowrap"><button class="sm ' + (hid.has(r.id) ? "hid" : "") + '" data-a="hide" data-id="' + r.id + '">' + (hid.has(r.id) ? "Hidden" : "Hide") +
+        '</button> <button class="sm ' + (fea.has(r.id) ? "on" : "") + '" data-a="feat" data-id="' + r.id + '">' + (fea.has(r.id) ? "★ Featured" : "Feature") +
+        '</button> <button class="sm" data-a="edit" data-id="' + r.id + '">Edit</button></td></tr>';
+    }).join("");
+    $("rows").querySelectorAll("button").forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.id, a = b.dataset.a;
+        if (a === "hide") toggle("hidden", id);
+        if (a === "feat") toggle("featured", id);
+        if (a === "edit") edit(reviews.find(function (r) { return r.id === id; }));
+      };
+    });
+  }
+  function toggle(field, id) {
+    var s = new Set(ov[field]); s.has(id) ? s.delete(id) : s.add(id); ov[field] = Array.from(s).sort();
+    markDirty("ov"); draw();
+  }
+
+  var editing = null;
+  function edit(r) {
+    editing = r;
+    var v = r ? view(r) : { property: "harbor", source_platform: "direct", rating_out_of_5: 5, review_date: new Date().toISOString().slice(0, 10) };
+    $("dlgtitle").textContent = r ? "Edit review" : "Add a review";
+    var f = $("form");
+    f.property.value = v.property; f.platform.value = v.source_platform; f.name.value = v.reviewer_display_name || "";
+    f.rating.value = v.rating_out_of_5 || ""; f.date.value = v.review_date || ""; f.stay_month.value = v.stay_month || "";
+    f.title.value = v.title || ""; f.text.value = v.text || ""; f.host_reply.value = v.host_reply || "";
+    f.platform.disabled = !!r; f.date.disabled = !!r;
+    $("dlg").showModal();
+  }
+  $("add").onclick = function () { edit(null); };
+  $("dlg").addEventListener("close", function () {
+    if ($("dlg").returnValue !== "ok") return;
+    var f = $("form");
+    var vals = { reviewer_display_name: f.name.value.trim(), rating_out_of_5: parseFloat(f.rating.value) || null,
+      title: f.title.value.trim(), text: f.text.value.trim(), host_reply: f.host_reply.value.trim(),
+      stay_month: f.stay_month.value || null, property: f.property.value };
+    if (editing) {
+      var base = editing, e = {};
+      Object.keys(vals).forEach(function (k) { if ((vals[k] || null) !== (base[k] || null)) e[k] = vals[k]; });
+      if (Object.keys(e).length) ov.edits[editing.id] = Object.assign(ov.edits[editing.id] || {}, e);
+      markDirty("ov");
+    } else {
+      var m = { id: "m" + Date.now(), platform: f.platform.value, property: vals.property, name: vals.reviewer_display_name,
+        rating: vals.rating_out_of_5, date: f.date.value, stay_month: vals.stay_month, title: vals.title,
+        text: vals.text, host_reply: vals.host_reply };
+      manual.push(m);
+      reviews.unshift({ id: m.id, origin: "manual", source_platform: m.platform, property: m.property, reviewer_display_name: m.name,
+        rating_out_of_5: m.rating, review_date: m.date, text: m.text, host_reply: m.host_reply, title: m.title });
+      markDirty("manual");
+    }
+    draw();
+  });
+
+  $("save").onclick = function () {
+    $("save").disabled = true; $("dirty").textContent = "Saving…";
+    var jobs = [];
+    if (dirty.ov) jobs.push(function () { return putFile("data/overrides.json", ov, "admin: update hidden/featured/edits"); });
+    if (dirty.manual) jobs.push(function () { return putFile("data/manual_reviews.json", manual, "admin: add manual review"); });
+    if (dirty.config) jobs.push(function () { return putFile("config.json", cfg, "admin: platform toggles"); });
+    jobs.reduce(function (p, j) { return p.then(j); }, Promise.resolve()).then(function () {
+      dirty = {}; $("dirty").textContent = "Saved. The site will update in about a minute.";
+      setTimeout(runs, 8000);
+    }).catch(function (e) { $("dirty").textContent = "Save failed: " + e.message; $("save").disabled = false; });
+  };
+
+  $("sync").onclick = function () {
+    $("sync").disabled = true;
+    api("/actions/workflows/sync.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { mode: "full" } }) })
+      .then(function () { $("runinfo").textContent = "Sync started…"; setTimeout(runs, 10000); })
+      .catch(function (e) { $("runinfo").textContent = "Sync failed to start: " + e.message; })
+      .finally(function () { setTimeout(function () { $("sync").disabled = false; }, 15000); });
+  };
+
+  ["q", "fprop", "fplat", "fstate"].forEach(function (id) { $(id).oninput = draw; });
+  if (S.repo && S.tok) load();
+})();
+</script>
+</body>
+</html>

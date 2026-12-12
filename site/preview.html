@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Reviews widget preview · Newport Retreat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#F4F6F8;font-family:Inter,system-ui,sans-serif;color:#0E2A3F}
+  .top{position:sticky;top:0;z-index:5;background:#0E2A3F;color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .top h1{font:500 20px/1.2 'Playfair Display',Georgia,serif;margin:0}
+  .top small{opacity:.7;font-size:12px}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px}
+  .tabs a{color:#fff;text-decoration:none;font-size:13px;white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+  .tabs a.on{background:#fff;color:#0E2A3F}
+  .cols{display:grid;gap:24px;padding:24px;grid-template-columns:1fr}
+  .cols.single{max-width:1180px;margin:0 auto}
+  @media(min-width:1200px){.cols.side{grid-template-columns:1fr 1fr}}
+  .pane{background:#fff;border-radius:16px;padding:28px;box-shadow:0 1px 2px rgba(14,42,63,.06)}
+  .label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5C6B78;font-weight:600;margin:0 0 18px;display:flex;justify-content:space-between}
+  .label span:last-child{text-transform:none;letter-spacing:0;font-weight:400}
+  h2{font:500 32px/1.2 'Playfair Display',Georgia,serif;margin:0 0 20px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Reviews widget preview</h1><small>Private preview. Not linked from newportretreat.com.</small></div>
+  <nav class="tabs" id="tabs"></nav>
+</div>
+<div class="cols side" id="cols">
+  <section class="pane">
+    <p class="label"><span>New · self-hosted</span><span id="gen"></span></p>
+    <h2 id="title">Guest Reviews</h2>
+    <div id="mine"></div>
+  </section>
+  <section class="pane" id="revpane">
+    <p class="label"><span>Current · Revyoos (live)</span><span>for comparison</span></p>
+    <h2>Guest Reviews</h2>
+    <div id="rev"></div>
+  </section>
+</div>
+<script>
+  var q = new URLSearchParams(location.search), p = q.get("p") || "both", view = q.get("view") || "side";
+  var names = {both: "Both properties", harbor: "Harbor Lookout", surf: "Surf Casita"};
+  document.getElementById("tabs").innerHTML = ["both", "harbor", "surf"].map(function (k) {
+    return '<a href="?p=' + k + '&view=' + view + '" class="' + (k === p ? "on" : "") + '">' + names[k] + "</a>";
+  }).join("") + '<a href="?p=' + p + '&view=' + (view === "side" ? "single" : "side") + '">' + (view === "side" ? "Hide Revyoos" : "Compare with Revyoos") + "</a>";
+  document.getElementById("title").textContent = p === "both" ? "Guest Reviews" : names[p] + " Reviews";
+
+  var w = document.createElement("div");
+  w.setAttribute("data-nr-reviews", "");
+  w.setAttribute("data-property", p);
+  if (q.get("platforms")) w.setAttribute("data-platforms", q.get("platforms"));
+  document.getElementById("mine").appendChild(w);
+  var s = document.createElement("script"); s.src = "widget.js"; s.defer = true; document.body.appendChild(s);
+  fetch("data/all.json").then(function (r) { return r.json(); }).then(function (d) {
+    document.getElementById("gen").textContent = "data synced " + new Date(d.generated).toLocaleString();
+  });
+
+  if (view === "single") {
+    document.getElementById("revpane").remove();
+    document.getElementById("cols").className = "cols single";
+  } else {
+    // Revyoos's own embed, exactly as on newportretreat.com today
+    var ids = {harbor: "65e0fe413759c907a3ed3fee", surf: "65e0fd409021cc0788ca02c9"};
+    (p === "both" ? ["harbor", "surf"] : [p]).forEach(function (k) {
+      var d = document.createElement("div");
+      d.setAttribute("data-revyoos-widget-attr", "");
+      d.setAttribute("data-revyoos-widget-id", ids[k]);
+      d.setAttribute("data-revyoos-widget-target", "property");
+      document.getElementById("rev").appendChild(d);
+      var rs = document.createElement("script");
+      rs.defer = true; rs.type = "application/javascript"; rs.src = "https://www.revyoos.com/js/widgetBuilder.js";
+      rs.setAttribute("data-revyoos-widget", btoa(JSON.stringify({p: ids[k]})));
+      document.body.appendChild(rs);
+    });
+  }
+</script>
+</body>
+</html>
