@@ -113,6 +113,11 @@ def run(only=None, trigger="manual", export_only=False) -> int:
         print(msg, flush=True)
         log_lines.append(msg)
 
+    if export_only and con.execute("SELECT count(*) FROM reviews").fetchone()[0] == 0:
+        # Fresh repo with no database yet: load the offline sources so the site never publishes empty.
+        log("empty database: loading snapshot/CSV/manual sources before export")
+        export_only, only = False, {"revyoos_snapshot", "csv", "manual"}
+
     if not export_only:
         for name in ORDER:
             if only and name not in only:
