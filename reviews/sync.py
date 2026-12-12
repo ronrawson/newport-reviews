@@ -16,7 +16,8 @@ from collections import defaultdict
 from datetime import date, timedelta
 from email.message import EmailMessage
 
-from .core import DATA, PLATFORMS, ROOT, apply_overrides, connect, load_config, now_iso, upsert
+from .core import (DATA, PLATFORMS, ROOT, apply_overrides, collapse_duplicates, connect, load_config,
+                   now_iso, upsert)
 from .sources import SOURCES
 
 SITE_DATA = ROOT / "site" / "data"
@@ -142,6 +143,10 @@ def run(only=None, trigger="manual", export_only=False) -> int:
                     new_low.append(rec)
             con.commit()
 
+    collapsed = collapse_duplicates(con)
+    if collapsed:
+        status_counts["duplicates_collapsed"] += collapsed
+        log(f"dedupe: merged {collapsed} cross-source duplicates")
     apply_overrides(con)
     counts = export(con, cfg)
     table = counts_table(con)
