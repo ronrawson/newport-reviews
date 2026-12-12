@@ -46,6 +46,10 @@ def export(con, cfg) -> dict:
     rows = [dict(r) for r in con.execute(
         "SELECT * FROM reviews ORDER BY featured DESC, review_date DESC, id")]
     public = [r for r in rows if not r["hidden"] and r["source_platform"] in enabled and (r["text"] or r["rating_out_of_5"])]
+    disp = cfg.get("display", {})
+    show_platform = disp.get("show_platform", True)
+    # With attribution off, the platform never leaves the repo: not shown, not in the public JSON.
+    fields = PUBLIC_FIELDS if show_platform else tuple(f for f in PUBLIC_FIELDS if f != "source_platform")
     SITE_DATA.mkdir(parents=True, exist_ok=True)
     generated = now_iso()
     counts = {}
@@ -57,8 +61,11 @@ def export(con, cfg) -> dict:
             "property": key,
             "property_name": cfg["properties"][key]["name"] if key in cfg["properties"] else "Newport Retreat",
             "stats": _stats(subset),
-            "reviews": [{k: (bool(r[k]) if k == "featured" else r[k]) for k in PUBLIC_FIELDS} for r in subset],
+            "display": disp,
+            "reviews": [{k: (bool(r[k]) if k == "featured" else r[k]) for k in fields} for r in subset],
         }
+        if not show_platform:
+            payload["stats"].pop("platforms", None)
         (SITE_DATA / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         counts[key] = payload["stats"]
     (SITE_DATA / "business.json").write_text(json.dumps(cfg["business"] | {
