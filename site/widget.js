@@ -29,8 +29,8 @@
     "--nr-accent:#0F639D;--nr-serif:'Playfair Display',Georgia,'Times New Roman',serif;--nr-sans:Inter,'Source Sans Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;",
     "font-family:var(--nr-sans);color:var(--nr-ink);-webkit-font-smoothing:antialiased;contain:layout style}",
     "*{box-sizing:border-box}",
-    ".hd{display:grid;gap:20px;padding:4px 0 24px;border-bottom:1px solid var(--nr-line);min-height:168px}",
-    "@media(min-width:760px){.hd{grid-template-columns:auto 1fr;align-items:center;gap:40px;min-height:132px}}",
+    ".hd{display:grid;gap:20px;padding:4px 0 24px;border-bottom:1px solid var(--nr-line);min-height:96px}",
+    "@media(min-width:760px){.hd{grid-template-columns:auto 1fr;align-items:center;gap:40px;min-height:96px}}",
     ".score{display:flex;align-items:center;gap:16px}",
     ".avg{font-family:var(--nr-serif);font-size:56px;line-height:1;font-weight:500;letter-spacing:-.01em}",
     ".sub{font-size:14px;color:var(--nr-muted);margin-top:6px}",
@@ -154,11 +154,14 @@
     var file = prop === "harbor" || prop === "surf" ? prop : "all";
     var allow = (host.getAttribute("data-platforms") || "").toLowerCase().split(/[\s,]+/).filter(Boolean);
     var size = parseInt(host.getAttribute("data-page-size"), 10) || 6;
+    var box0AttrOff = false;
+    if ((host.getAttribute("data-attribution") || "").toLowerCase() === "off") box0AttrOff = true;
     var root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
     var style = document.createElement("style");
     style.textContent = CSS + (host.getAttribute("data-accent") ? ":host{--nr-accent:" + host.getAttribute("data-accent") + "}" : "");
     root.appendChild(style);
     var box = document.createElement("div");
+    box.__attrOff = box0AttrOff;
     root.appendChild(box);
     skeleton(box, size);
 
@@ -184,8 +187,10 @@
   }
 
   function render(box, data, st, list, state, size, showProp) {
+    var disp = data.display || {};
+    var showSrc = disp.show_platform !== false && box.__attrOff !== true;
     var order = ["airbnb", "google", "booking", "vrbo", "direct"];
-    var plats = order.filter(function (p) { return st.platforms[p]; });
+    var plats = showSrc ? order.filter(function (p) { return st.platforms[p]; }) : [];
 
     var badges = plats.map(function (p) {
       var s = st.platforms[p], m = PLATFORM[p];
@@ -210,7 +215,7 @@
       return '<article class="card' + (r.featured ? " feat" : "") + '">' +
         '<div class="top"><div><div class="who">' + esc(r.reviewer_display_name) + "</div>" +
         '<div class="when">' + esc(stay) + "</div></div>" +
-        '<span class="src" style="color:' + m.color + '"><span class="dot" style="background:' + m.color + '"></span>' + m.label + "</span></div>" +
+        '' + (showSrc ? '<span class="src" style="color:' + m.color + '"><span class="dot" style="background:' + m.color + '"></span>' + m.label + "</span>" : "") + "</div>" +
         '<div class="tags">' + stars(r.rating_out_of_5 || 0) +
         (showProp ? "<span>· " + esc(PROP[r.property] || "") + "</span>" : "") +
         (r.featured ? '<span class="pin">Featured</span>' : "") + "</div>" +
@@ -220,15 +225,15 @@
         '<button class="more" hidden aria-expanded="false">Read more</button></article>';
     }).join("");
 
-    var showing = '<div class="showing">' + (state.platform === "all"
+    var showing = !showSrc ? '<div class="showing">' + esc(disp.source_note || "") + "</div>" : '<div class="showing">' + (state.platform === "all"
       ? "Showing all platforms"
       : "Showing " + PLATFORM[state.platform].label + ' only <button class="reset" data-p="all">Show all</button>') + "</div>";
 
     box.innerHTML =
       '<header class="hd"><div class="score"><div class="avg">' + fmt(st.average) + "</div><div>" + stars(st.average, true) +
-      '<div class="sub">' + st.count.toLocaleString() + " verified guest reviews" +
+      '<div class="sub">' + st.count.toLocaleString() + " guest reviews" +
       (data.property !== "all" ? " · " + esc(data.property_name) : "") + "</div></div></div>" +
-      '<div class="badges" role="group" aria-label="Ratings by platform. Select one to filter">' + badges + "</div></header>" +
+      (showSrc ? '<div class="badges" role="group" aria-label="Ratings by platform. Select one to filter">' + badges + "</div>" : "") + "</header>" +
       '<div class="bar">' + showing +
       '<label><span class="sr">Filter by rating</span><select>' +
       [["all", "All ratings"], ["5", "5 stars"], ["4", "4 stars"], ["3", "3 stars & below"]].map(function (o) {

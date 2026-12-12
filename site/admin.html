@@ -59,9 +59,9 @@
   </section>
 
   <section class="card" id="platforms" hidden>
-    <strong>Platforms shown on the website</strong>
+    <strong>Platforms included on the website</strong>
     <div class="row" id="ptoggles" style="margin-top:8px"></div>
-    <div class="warn"><b>Heads-up on Airbnb:</b> Airbnb's Terms of Service restrict copying its content, guest reviews included, off-platform. Many hosts (and Revyoos) show them anyway, but turning Airbnb off here is the conservative choice. Google, Booking.com and Vrbo reviews are lower risk; Google's own policy treats self-hosted reviews as "self-serving", so they won't earn star rich results.</div>
+    <div class="warn"><b>Heads-up on Airbnb:</b> Airbnb's Terms of Service restrict copying its content, guest reviews included, off-platform. Many hosts (and Revyoos) show them anyway; hiding the platform label does not change that, so unchecking Airbnb is the conservative choice. Google, Booking.com and Vrbo reviews are lower risk; Google's own policy treats self-hosted reviews as "self-serving", so they won't earn star rich results.</div>
   </section>
 
   <section class="card" id="list" hidden>
@@ -166,9 +166,13 @@
     $("ptoggles").innerHTML = Object.keys(p).map(function (k) {
       return '<label class="pill" style="padding:6px 10px"><input type="checkbox" data-k="' + k + '"' + (p[k] ? " checked" : "") + "> " + k + "</label>";
     }).join("");
-    $("ptoggles").querySelectorAll("input").forEach(function (i) {
+    cfg.display = cfg.display || { show_platform: true };
+    $("ptoggles").insertAdjacentHTML("beforeend", '<label class="pill" style="padding:6px 10px;margin-left:12px;background:#fff"><input type="checkbox" id="attr"' +
+      (cfg.display.show_platform !== false ? " checked" : "") + "> Show which platform each review came from</label>");
+    $("ptoggles").querySelectorAll("input[data-k]").forEach(function (i) {
       i.onchange = function () { cfg.platforms_enabled[i.dataset.k] = i.checked; markDirty("config"); };
     });
+    $("attr").onchange = function () { cfg.display.show_platform = $("attr").checked; markDirty("config"); };
   }
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
