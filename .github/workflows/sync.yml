@@ -1,0 +1,99 @@
+name: reviews-sync
+
+on:
+  schedule:
+    - cron: "17 13 * * *"          # daily, 5:17 am Pacific (13:17 UTC)
+  workflow_dispatch:                # "Sync now" (Actions tab or the admin page)
+    inputs:
+      mode:
+        description: "full = pull all sources; export = rebuild site from current data"
+        default: full
+        type: choice
+        options: [full, export]
+  push:                             # admin edits (hide/feature/edit/add, platform toggles) or new CSVs
+    branches: [main]
+    paths:
+      - "data/overrides.json"
+      - "data/manual_reviews.json"
+      - "data/imports/**"
+      - "config.json"
+      - "site/**"
+      - "reviews/**"
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: reviews-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync reviews
+        id: sync
+        continue-on-error: true
+        env:
+          HOSTAWAY_ACCOUNT_ID: ${{ secrets.HOSTAWAY_ACCOUNT_ID }}
+          HOSTAWAY_API_KEY: ${{ secrets.HOSTAWAY_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          SYNC_TRIGGER: ${{ github.event_name }}
+        run: |
+          MODE="${{ github.event.inputs.mode }}"
+          if [ "${{ github.event_name }}" = "push" ] || [ "$MODE" = "export" ]; then
+            python -m reviews.sync --export-only
+          else
+            python -m reviews.sync
+          fi
+
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "reviews-bot"
+          git config user.email "reviews-bot@users.noreply.github.com"
+          git add data/reviews.db data/admin_reviews.json data/last_alerts.json site/data
+          git diff --cached --quiet || git commit -m "sync: $(date -u +%F' '%H:%M) (${{ github.event_name }})"
+          git pull --rebase --autostash && git push
+
+      - name: Alert (GitHub issue = email to you)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'EOF'
+          import json, subprocess, pathlib
+          p = pathlib.Path("data/last_alerts.json")
+          for a in (json.loads(p.read_text()) if p.exists() else []):
+              subprocess.run(["gh", "issue", "create", "--title", a["title"],
+                              "--body", a["body"] + "\n\nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"], check=False)
+          EOF
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Fail the run if the sync failed
+        if: steps.sync.outcome == 'failure'
+        run: exit 1
