@@ -195,6 +195,9 @@ def _similar(a: str, b: str) -> bool:
     return difflib.SequenceMatcher(None, a[:600], b[:600]).ratio() >= 0.85
 
 
+_NO_NAME = {"guest", "anonymous"}
+
+
 def _first(n) -> str:
     return norm_text(n).split(" ")[0] if n else ""
 
@@ -216,12 +219,13 @@ def find_fuzzy(con, rec: dict, days: int = 21, other_origin_only: bool = False):
         if other_origin_only and r["origin"] == rec["origin"]:
             continue
         a = _first(r["reviewer_display_name"])
-        if a and b and a != "guest" and b != "guest" and a != b:
+        # "Tim" vs "Timothy" is the same person; "Guest"/"Anonymous" match anyone
+        if a and b and a not in _NO_NAME and b not in _NO_NAME and not (a.startswith(b) or b.startswith(a)):
             continue
         if rec["text"] and r["text"]:
             if _similar(r["text"], rec["text"]):
                 return r
-        elif (a and a == b and a != "guest" and r["rating_out_of_5"] == rec["rating_out_of_5"]
+        elif (a and a == b and a not in _NO_NAME and r["rating_out_of_5"] == rec["rating_out_of_5"]
               and abs((datetime.fromisoformat(r["review_date"]) - datetime.fromisoformat(rec["review_date"])).days) <= 3):
             return r
     return None
@@ -302,12 +306,12 @@ def _merge(con, existing, rec: dict, ts: str) -> str:
         new, old = rec.get(k), existing[k]
         if win and new not in (None, "") and new != old:
             # a longer name ("Lauren M.") beats a bare first name, never the reverse
-            if k == "reviewer_display_name" and old and (len(new) < len(old) or new == "Guest"):
+            if k == "reviewer_display_name" and old and (len(new) < len(old) or new in ("Guest", "Anonymous")):
                 continue
             updates[k] = new
         elif not old and new not in (None, ""):
             updates[k] = new  # fill gaps from any source
-        elif k == "reviewer_display_name" and old == "Guest" and new not in (None, "", "Guest"):
+        elif k == "reviewer_display_name" and old in ("Guest", "Anonymous") and new not in (None, "", "Guest", "Anonymous"):
             updates[k] = new  # a real name from any source beats "Guest"
     if win and not same_row and rec["origin"] != existing["origin"]:
         # promote the authoritative source's identity, keep old one as an alias
