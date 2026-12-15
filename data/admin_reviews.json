@@ -1,5 +1,5 @@
 {
-"generated": "2026-12-14T04:23:49+00:00",
+"generated": "2026-12-15T10:48:25+00:00",
 "platforms_enabled": {
 "airbnb": true,
 "google": true,
@@ -8,6 +8,44 @@
 "direct": true
 },
 "reviews": [
+{
+"id": "36551a3546a4",
+"source_platform": "airbnb",
+"property": "surf",
+"reviewer_display_name": "Lisa M.",
+"stay_month": "2026-12",
+"rating_out_of_5": 5.0,
+"title": "",
+"text": "A really great stay! Excellent location and great unit. Both inside and outside spaces were clean, nicely decorated and well-planned. The host provided everything we needed and more in the unit, and provided very clear instructions on everything from how to find/access the unit to how operate appliances to places to go and things to do in the community.",
+"host_reply": "",
+"review_date": "2026-12-14",
+"language": "",
+"featured": 0,
+"hidden": 0,
+"origin": "hostaway",
+"source_review_id": "ha48409429",
+"aliases": "[]",
+"imported_at": "2026-12-15T10:48:25+00:00"
+},
+{
+"id": "fb04033f4fa1",
+"source_platform": "airbnb",
+"property": "harbor",
+"reviewer_display_name": "Matt W.",
+"stay_month": "2026-12",
+"rating_out_of_5": 5.0,
+"title": "",
+"text": "Ron has an amazing place. My wife and daughter were blown away from the views and the Smart Home capabilities of the home. It was very clean and made us feel right at home! Ron was the best host and got us all the information we needed. We'll be back!",
+"host_reply": "",
+"review_date": "2026-12-14",
+"language": "",
+"featured": 0,
+"hidden": 0,
+"origin": "hostaway",
+"source_review_id": "ha49146716",
+"aliases": "[]",
+"imported_at": "2026-12-15T10:48:25+00:00"
+},
 {
 "id": "378452fb9791",
 "source_platform": "airbnb",
@@ -2696,7 +2734,7 @@
 "rating_out_of_5": 5.0,
 "title": "Awesome stay in Newport Beach",
 "text": "Awesome stay in Newport Beach\nPositive: Everything was absolutely perfect. The house is gorgeous, the location was perfect and Ron is an adorable host.",
-"host_reply": "",
+"host_reply": "Thank you for the lovely review! We're so happy you found the house and the location perfect for your stay in Newport Beach. We hope to welcome you back soon.",
 "review_date": "2026-01-03",
 "language": "en",
 "featured": 0,
