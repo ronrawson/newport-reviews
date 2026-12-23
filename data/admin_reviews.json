@@ -1,5 +1,5 @@
 {
-"generated": "2026-12-22T19:54:38+00:00",
+"generated": "2026-12-23T19:35:28+00:00",
 "platforms_enabled": {
 "airbnb": true,
 "google": true,
@@ -8,6 +8,44 @@
 "direct": true
 },
 "reviews": [
+{
+"id": "2f2a4f27888a",
+"source_platform": "airbnb",
+"property": "surf",
+"reviewer_display_name": "Vanessa S.",
+"stay_month": "2026-12",
+"rating_out_of_5": 5.0,
+"title": "",
+"text": "We spent the winter holidays at Ron's Surf Casita and it was everything we hoped for and more! There is something special about being so close to the ocean. Start your morning with coffee, step outside and breathe in that fresh salty air, or wind down in the evening as the coastal sky changes colors. The beach is a two-minute walk away.\n\nA highlight was walking to the Newport Beach Holiday Boat Parade. We bundled up, strolled to the water and watched the lit up boats glide by. No parking, no traffic, no hassle, just a magical holiday evening together.\n\nThe next day was cold and windy, but even that was a treat. We cozied up with movies on the huge TV, fast Wi-Fi and comfy beds. The home is modern, spotless and thoughtfully designed, with everything you need.\n\nRon was quick to respond and made everything effortless. The kids had a blast and we can't wait to come back in warmer weather. Ron's Surf Casita is a gem!",
+"host_reply": "",
+"review_date": "2026-12-23",
+"language": "",
+"featured": 0,
+"hidden": 0,
+"origin": "hostaway",
+"source_review_id": "ha49321157",
+"aliases": "[]",
+"imported_at": "2026-12-23T19:35:28+00:00"
+},
+{
+"id": "2f98a2c79b8d",
+"source_platform": "airbnb",
+"property": "surf",
+"reviewer_display_name": "Becca S.",
+"stay_month": "2026-12",
+"rating_out_of_5": 5.0,
+"title": "",
+"text": "Great stay! Very clean, any amenity you’d need. Ron was very communicative with clear instructions. Location was amazing. Within minutes walk to beach, bay, shops and restaurants. Would definitely stay again!",
+"host_reply": "",
+"review_date": "2026-12-23",
+"language": "",
+"featured": 0,
+"hidden": 0,
+"origin": "hostaway",
+"source_review_id": "ha48837226",
+"aliases": "[]",
+"imported_at": "2026-12-23T19:35:28+00:00"
+},
 {
 "id": "36551a3546a4",
 "source_platform": "airbnb",
