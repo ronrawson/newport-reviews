@@ -1,5 +1,5 @@
 {
-"generated": "2026-12-27T18:28:42+00:00",
+"generated": "2026-12-28T23:21:44+00:00",
 "platforms_enabled": {
 "airbnb": true,
 "google": true,
@@ -8,6 +8,25 @@
 "direct": true
 },
 "reviews": [
+{
+"id": "1d05a1700b16",
+"source_platform": "airbnb",
+"property": "harbor",
+"reviewer_display_name": "Robin M.",
+"stay_month": "2026-12",
+"rating_out_of_5": 5.0,
+"title": "",
+"text": "My family loved spending Christmas at Ron’s!  It was bright and beautifully furnished and appointed. He was responsive and friendly and tried to make our visit a 5 star event. Success!",
+"host_reply": "",
+"review_date": "2026-12-28",
+"language": "",
+"featured": 0,
+"hidden": 0,
+"origin": "hostaway",
+"source_review_id": "ha47669776",
+"aliases": "[]",
+"imported_at": "2026-12-28T23:21:44+00:00"
+},
 {
 "id": "2f2a4f27888a",
 "source_platform": "airbnb",
@@ -36,7 +55,7 @@
 "rating_out_of_5": 5.0,
 "title": "",
 "text": "Great stay! Very clean, any amenity you’d need. Ron was very communicative with clear instructions. Location was amazing. Within minutes walk to beach, bay, shops and restaurants. Would definitely stay again!",
-"host_reply": "",
+"host_reply": "Thank you, Becca! We're so glad Surf Casita had everything you needed and that you enjoyed being a short walk from the beach, the bay, and all the shops and restaurants. It was a pleasure hosting you, and we'd love to welcome you back anytime!",
 "review_date": "2026-12-23",
 "language": "",
 "featured": 0,
