@@ -1,5 +1,5 @@
 {
-"generated": "2026-12-28T23:21:44+00:00",
+"generated": "2026-12-29T20:46:29+00:00",
 "platforms_enabled": {
 "airbnb": true,
 "google": true,
@@ -26,6 +26,25 @@
 "source_review_id": "ha47669776",
 "aliases": "[]",
 "imported_at": "2026-12-28T23:21:44+00:00"
+},
+{
+"id": "2be1d1a42708",
+"source_platform": "booking",
+"property": "surf",
+"reviewer_display_name": "Yale K.",
+"stay_month": "2026-12",
+"rating_out_of_5": 5.0,
+"title": "",
+"text": "",
+"host_reply": "",
+"review_date": "2026-12-28",
+"language": "",
+"featured": 0,
+"hidden": 0,
+"origin": "hostaway",
+"source_review_id": "ha50187266",
+"aliases": "[]",
+"imported_at": "2026-12-29T20:46:29+00:00"
 },
 {
 "id": "2f2a4f27888a",
